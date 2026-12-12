@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1712 Morrill Ave | Renovation Catalog</title>
+<style>
+:root{--ink:#2b2b2b;--muted:#6b6b6b;--bg:#f4f4f2;--panel:#fff;--line:#e3e3e0;--top:48px;--bottom:52px}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font:14px/1.4 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:radial-gradient(circle at 50% 45%,#fff 0,var(--bg) 75%)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+button:disabled{opacity:.2;cursor:default}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+header{position:fixed;inset:0 0 auto 0;height:var(--top);display:flex;align-items:center;gap:14px;padding:0 14px;z-index:5}
+header h1{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#counter{background:#e9e9e6;border-radius:4px;padding:3px 10px;color:var(--muted);white-space:nowrap}
+#btnSearch{margin-left:auto}
+.tool{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:6px;color:#4a4a4a;text-decoration:none}
+.tool:hover{background:#e9e9e6}
+.tool[aria-pressed="false"]{opacity:.4}
+#stage{position:fixed;inset:var(--top) 0 var(--bottom) 0;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;user-select:none}
+#book{position:relative;cursor:zoom-in}
+.page{position:absolute;top:0;height:100%;background:#fff;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.14)}
+.page img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
+.page.empty{display:none}
+.page.l::after{content:"";position:absolute;inset:0 0 0 auto;width:9%;background:linear-gradient(to left,rgba(0,0,0,.16),transparent);pointer-events:none}
+.page.r::after{content:"";position:absolute;inset:0 auto 0 0;width:9%;background:linear-gradient(to right,rgba(0,0,0,.14),transparent);pointer-events:none}
+.page.turn{z-index:2;box-shadow:none}
+.page.ghost{background:transparent;box-shadow:none}
+.page.ghost::after{display:none}
+.flap{position:absolute;top:0;z-index:3;overflow:hidden;background:#fbfbfa;transform-origin:0 0;visibility:hidden;will-change:transform,clip-path}
+.flap img{display:block;width:100%;height:100%}
+.flap::after{content:"";position:absolute;inset:0;border:1px solid rgba(0,0,0,.1);pointer-events:none}
+.shade{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;z-index:2;opacity:0}
+.shade.fold{background:linear-gradient(to right,rgba(0,0,0,.22),rgba(255,255,255,.28) 14%,rgba(0,0,0,.07) 45%,transparent)}
+.shade.cast{background:linear-gradient(to right,rgba(0,0,0,.32),rgba(0,0,0,.1) 40%,transparent)}
+.arrow{position:fixed;top:50%;transform:translateY(-50%);width:48px;height:80px;color:#9a9a96;z-index:4}
+.arrow svg{width:40px;height:40px;stroke-width:1.2}
+.arrow:not(:disabled):hover{color:var(--ink)}
+#prev{left:4px}#next{right:4px}
+footer{position:fixed;inset:auto 0 0 0;height:var(--bottom);display:flex;align-items:center;justify-content:center;gap:4px;z-index:5}
+#first{position:absolute;left:8px}#last{position:absolute;right:8px}
+.sep{width:1px;height:20px;background:var(--line);margin:0 8px}
+.side{position:fixed;top:var(--top);bottom:var(--bottom);width:min(340px,100%);background:var(--panel);box-shadow:0 4px 30px rgba(0,0,0,.16);z-index:8;display:flex;flex-direction:column;padding:14px;overflow:auto}
+#toc{left:0}#search{right:0}
+.side h2,#thumbs h2{font-size:15px;margin-bottom:10px}
+.row{display:flex;gap:12px;width:100%;text-align:left;padding:9px 6px;border-bottom:1px solid var(--line)}
+.row:hover{background:#f4f4f2}
+.row b{min-width:22px;color:var(--muted);font-weight:600}
+.row small{display:block;color:var(--muted)}
+#q{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;margin-bottom:8px}
+#thumbs{position:fixed;inset:var(--top) 0 var(--bottom) 0;background:rgba(244,244,242,.98);z-index:8;overflow:auto;padding:20px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:18px;max-width:1100px;margin:auto}
+#grid button{color:var(--muted)}
+#grid img{display:block;width:100%;aspect-ratio:1080/1528;background:#fff;box-shadow:0 3px 14px rgba(0,0,0,.14);margin-bottom:6px}
+#zoom{position:fixed;inset:0;background:rgba(30,30,30,.94);z-index:10;overflow:auto;cursor:grab}
+#zoomInner{display:flex;width:max-content;margin:auto;padding:56px 20px 20px}
+#zoomInner img{display:block;height:auto;background:#fff}
+.zbar{position:fixed;top:10px;right:14px;display:flex;gap:4px;background:#fff;border-radius:8px;padding:2px;z-index:11}
+#toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);background:#222;color:#fff;padding:8px 14px;border-radius:6px;z-index:12;max-width:90vw}
+[hidden]{display:none!important}
+#printArea{display:none}
+@media (max-width:640px){.arrow{display:none}.sep{display:none}footer{gap:0}.tool{width:34px}#first,#last{display:none}}
+@media print{
+  @page{size:A4;margin:0}
+  html,body{height:auto;overflow:visible;background:#fff}
+  body>*{display:none!important}
+  body>#printArea{display:block!important}
+  #printArea img{display:block;width:210mm;height:297mm;object-fit:contain;break-after:page}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>1712 Morrill Ave Renovation Catalog</h1>
+  <span id="counter" aria-live="polite"></span>
+  <button class="tool" id="btnSearch" title="Search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
+</header>
+
+<main id="stage"><div id="book"></div></main>
+
+<button class="arrow" id="prev" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button>
+<button class="arrow" id="next" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>
+
+<footer>
+  <button class="tool" id="first" title="First page" aria-label="First page"><svg viewBox="0 0 24 24"><path d="M5 5v14M19 5l-9 7 9 7"/></svg></button>
+  <button class="tool" id="btnToc" title="Table of contents" aria-label="Table of contents"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
+  <button class="tool" id="btnThumbs" title="Thumbnails" aria-label="Thumbnails"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button>
+  <span class="sep"></span>
+  <button class="tool" id="btnShare" title="Copy link" aria-label="Copy link"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.4 10.8 7.2-4.4M8.4 13.2l7.2 4.4"/></svg></button>
+  <button class="tool" id="btnPrint" title="Print" aria-label="Print"><svg viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7z"/></svg></button>
+  <a class="tool" href="catalog.pdf" download="1712-Morrill-Ave-Renovation-Catalog.pdf" title="Download PDF" aria-label="Download PDF"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg></a>
+  <span class="sep"></span>
+  <button class="tool" id="btnSound" title="Page sound" aria-label="Page sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>
+  <button class="tool" id="btnZoom" title="Zoom" aria-label="Zoom"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M8 11h6M11 8v6"/></svg></button>
+  <button class="tool" id="btnFull" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button class="tool" id="last" title="Last page" aria-label="Last page"><svg viewBox="0 0 24 24"><path d="M19 5v14M5 5l9 7-9 7"/></svg></button>
+</footer>
+
+<aside class="side" id="toc" hidden><h2>Contents</h2><div id="tocList"></div></aside>
+<aside class="side" id="search" hidden><h2>Search</h2><input id="q" type="search" placeholder="kitchen, sơn, $9,000…" aria-label="Search text"><div id="results"></div></aside>
+<section id="thumbs" hidden><div id="grid"></div></section>
+<div id="zoom" hidden role="dialog" aria-label="Zoomed pages">
+  <div class="zbar">
+    <button class="tool" id="zOut" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <button class="tool" id="zIn" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+    <button class="tool" id="zClose" aria-label="Close zoom"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div id="zoomInner"></div>
+</div>
+<div id="toast" hidden role="status"></div>
+<div id="printArea"></div>
+
+<script>
+const PAGES = [{"title": "Property Overview & Floor Plan", "text": "PROPERTY OVERVIEW 1712 Morrill AveSan Jose, CA 95132 Single-family home • 3 Bedrooms / 2 Bathrooms • 2-car garage • Built 1970 • 6,000 sq ft lot 2D FLOOR PLAN Design & Management : TND CREA CONSTRUCTION: PHB BUI HOME SERVICES HOMEOWNER: NHAN TRAN"}, {"title": "Exterior: Front Elevation & Entry", "text": "EXTERIOR 1712 Morrill Ave, San Jose, CA 95132 Front Elevation EXISTING CONDITION PROPOSED DESIGN SCOPE OF WORK MATERIAL Front Entry & Porch EXISTING CONDITION PROPOSED DESIGN SCOPE OF WORK MATERIAL"}, {"title": "Exterior: Side Entry & Garage", "text": "EXTERIOR 1712 Morrill Ave, San Jose, CA 95132 Front Entry - Side EXISTING CONDITION PROPOSED DESIGN 3D design rendering SCOPE OF WORK Garage EXISTING CONDITION PROPOSED DESIGN 3D design rendering to beadjusted SCOPE OF WORK MATERIAL MATERIAL"}, {"title": "Living Room", "text": "INTERIOR 1712 Morrill Ave, San Jose, CA 95132 Living Room EXISTING CONDITION PROPOSED DESIGN SCOPE OF WORK MATERIAL Living Room EXISTING CONDITION PROPOSED DESIGN SCOPE OF WORK MATERIAL"}, {"title": "Kitchen & Dining", "text": "INTERIOR 1712 Morrill Ave, San Jose, CA 95132 Kitchen EXISTING CONDITION PROPOSED DESIGN SCOPE OF WORK MATERIAL Dining EXISTING CONDITION PROPOSED DESIGN SCOPE OF WORK MATERIAL"}, {"title": "Bedrooms 1–3", "text": "INTERIOR 1712 Morrill Ave, San Jose, CA 95132 Bedroom 1 EXISTING CONDITION PROPOSED DESIGN Bedroom 2 EXISTING CONDITION PROPOSED DESIGN Bedroom 3 EXISTING CONDITION PROPOSED DESIGN SCOPE OF WORK MATERIAL"}, {"title": "Bathroom 1", "text": "INTERIOR 1712 Morrill Ave, San Jose, CA 95132 Bathroom 1 - (in bedroom 3) EXISTING CONDITION PROPOSED DESIGN SCOPE OF WORK MATERIAL Bathroom 1 - EXISTING CONDITION Client ideas"}, {"title": "Bathroom 2", "text": "INTERIOR 1712 Morrill Ave, San Jose, CA 95132 Bathroom 2 - Shared EXISTING CONDITION PROPOSED DESIGN SCOPE OF WORK MATERIAL Regular Bathroom 2 - Shower Room EXISTING CONDITION"}, {"title": "Backyard: Patio", "text": "BACKYARD 1712 Morrill Ave, San Jose, CA 95132 Patio EXISTING CONDITION PROPOSED DESIGN EXISTING CONDITION PROPOSED DESIGN SCOPE OF WORK MATERIAL"}, {"title": "Construction Pricing", "text": "CONSTRUCTION PRICING 1712 Morrill Ave, San Jose, CA 95132 Revised contractor quotation • TND CREA / PHB BUI HOME SERVICES / Nhan Tran ITEM SCOPE USD Fireplace Xây lại lò sưởi $4,000 Kitchen Cải tạo nhà bếp: hệ thống kỹ thuật, tủ, mặt đá và thiết bị $9,000 Bathrooms (2 × $9,000) Cải tạo 2 phòng tắm: khu tắm đứng, chống thấm và ốp lát toàn bộ $18,000 Popcorn ceiling Cạo bỏ lớp popcorn, vá trần và phun lại texture $2,000 Wall refinishing Trét skim coat toàn bộ tường và phun lại texture $3,500 Floor leveling Nhân công $1,000 + vật tư ước tính $1,000 $2,000 Interior painting Sơn toàn bộ nội thất, đã gồm sơn $4,500 Exterior painting Sơn toàn bộ ngoại thất, đã gồm sơn $6,500 Garage remodeling Dựng khung, trần, skim coat và phun texture $2,500 Outdoor patio Tháo dỡ, dựng khung, lợp mái, điện và hoàn thiện $8,500 Sliding doors (2 × $1,500) Lắp 2 cửa lùa $3,000 Folding door Lắp cửa xếp $2,200 QUANTITY-BASED ITEMS Tháo sàn cũ, lắp sàn mới, len chân tường và sơn $3.50 / sq ft Lắp cửa sổ và sơn viền $350 / cái Lắp cửa đi, viền và sơn $250 / cái Đèn âm trần, đi dây, nhân công và vật tư $130 / cái MATERIALS & TERMS Bao gồm: Nhân công và vật tư thô; sơn nội/ngoại thất và đèn âm trần. Không bao gồm: Vật tư hoàn thiện (gạch, sàn, tủ, mặt đá, thiết bị vệ sinh, cửa đi và cửa sổ). Sàn, cửa sổ, cửa đi và đèn âm trần được đo đạc tính riêng. Vật tư cán phẳng sàn là ước tính và thanh toán theo chi phí thực tế. Công việc phát sinh cần có thỏa thuận trước. PROVISIONAL SUBTOTAL $65,700 Đã gồm vật tư cán phẳng sàn ước tính $1,000. Chưa gồm hạng mục tính theo số lượng và vật tư hoàn thiện."}, {"title": "Kitchen Remodeling", "text": "KITCHEN REMODELING 1712 Morrill Ave, San Jose, CA 95132 Nhà bếp • Labor and rough materials / Nhân công và vật tư thô EXISTING KITCHEN DESIGN REFERENCE Demolition / Tháo dỡ Tháo dỡ tủ bếp, countertop và thiết bị cũ; dọn dẹp và vận chuyển phế thải. Plumbing, gas & electrical Đi lại hệ cấp/thoát nước, điều chỉnh ống gas, đi lại điện, ổ cắm và công tắc theo bản vẽ, yêu cầu chủ nhà và quy định kỹ thuật. Cabinet installation / Lắp tủ Lắp tủ trên và dưới; cân chỉnh cao độ, độ phẳng, vị trí; lắp và chỉnh cửa, ngăn kéo, tay nắm. Countertop installation / Mặt đá Đo đạc và lắp countertop; xử lý khe nối và hoàn thiện. Appliance installation / Thiết bị Lắp sink, faucet, garbage disposal, dishwasher, bếp gas hoặc điện, range hood và thiết bị theo yêu cầu; kết nối và kiểm tra. Finishing / Hoàn thiện Lắp backsplash, vá drywall và texture, trám silicone; kiểm tra điện, nước, gas và thiết bị; vệ sinh và bàn giao. 01 02 03 04 05 06 FINISH MATERIALS EXCLUDED / VẬT TƯ HOÀN THIỆN KHÔNG BAO GỒM Cabinet, countertop, backsplash tile, sink, faucet và thiết bị nhà bếp. Mẫu mã, số lượng và phát sinh cần thống nhất trước khi thi công."}, {"title": "Bathroom Remodeling: Steps 1–4", "text": "BATHROOM REMODELING 1712 Morrill Ave, San Jose, CA 95132 Steps 1–4 • Labor and rough materials Demolition & plumbing Tháo dỡ và vận chuyển phế thải; đi ống nước nóng/lạnh và thoát nước, lắp van sen và kiểm tra rò rỉ. Shower pan liner Cán lớp vữa dốc đầu tiên về phía cống; lắp lớp lót chống thấm đáy sen. Flood test & final mortar bed Thử ngâm nước lớp chống thấm; cán lớp vữa dốc thứ hai. Moisture barrier & cement board Lắp giấy chống ẩm nếu dùng hệ chống ẩm phía sau tấm xi măng; lắp tấm xi măng trong khu vực tắm. Chỉ là ảnh tham khảo. Cần xác nhận cấu tạo chống thấm, chi tiết cống thoát và các hạng mục nghiệm thu với nhà thầu. Không bao gồm vật tư hoàn thiện. 01 02 03 04"}, {"title": "Bathroom Remodeling: Steps 5–8", "text": "BATHROOM REMODELING 1712 Morrill Ave, San Jose, CA 95132 Steps 5–8 • Labor and rough materials Joint treatment Dán lưới và thinset tại các mối nối tấm xi măng. Waterproofing Quét RedGard nếu dùng hệ chống thấm bề mặt, theo hướng dẫn nhà sản xuất. Tile installation Ốp lát gạch tường, sàn và khu tắm theo lựa chọn của chủ nhà; chà ron và trám silicone. Finish installation Lắp kính khu tắm, bồn cầu, tủ lavabo, chậu rửa, vòi và phụ kiện; kiểm tra, vệ sinh và bàn giao. Chỉ là ảnh tham khảo. Cần xác nhận cấu tạo chống thấm, chi tiết cống thoát và các hạng mục nghiệm thu với nhà thầu. Không bao gồm vật tư hoàn thiện. 05 06 07 08"}];
+const N = PAGES.length, RATIO = 1080 / 1528;
+const $ = id => document.getElementById(id);
+const book = $('book');
+const src = n => 'pages/p' + String(n).padStart(2, '0') + '.jpg';
+const img = n => n ? `<img src="${src(n)}" alt="Page ${n}: ${PAGES[n-1].title}" draggable="false">` : '';
+
+let page = Math.min(N, Math.max(1, parseInt(location.hash.replace('#p=', ''), 10) || 1));
+let single = false, W = 0, H = 0, sound = true, audio = null;
+
+// Double view: cover alone, then pairs. Single view: one page each.
+function spreads(){
+  if (single) return PAGES.map((_, i) => [i + 1]);
+  const out = [[1]];
+  for (let n = 2; n <= N; n += 2) out.push(n < N ? [n, n + 1] : [n]);
+  return out;
+}
+const indexOf = n => spreads().findIndex(s => s.includes(n));
+// [left, right] page numbers shown by a spread
+function slots(i){
+  const s = spreads()[i];
+  if (single) return [0, s[0]];
+  if (s.length === 2) return s;
+  return s[0] === 1 ? [0, 1] : [s[0], 0];
+}
+function shift(i){
+  if (single) return 0;
+  const [l, r] = slots(i);
+  return !l ? -W / 2 : !r ? W / 2 : 0;
+}
+
+function layout(){
+  settle();
+  const st = $('stage');
+  const side = innerWidth <= 640 ? 8 : 58;
+  const aw = st.clientWidth - side * 2, ah = st.clientHeight - 12;
+  single = aw < ah * RATIO * 1.5;
+  H = Math.floor(Math.min(ah, aw / (single ? 1 : 2) / RATIO));
+  W = Math.floor(H * RATIO);
+  book.style.width = (single ? W : W * 2) + 'px';
+  book.style.height = H + 'px';
+  render();
+}
+
+// One decoded image per page, moved around instead of re-created (no flashing)
+const cache = PAGES.map((p, i) => {
+  const im = new Image();
+  im.src = src(i + 1); im.alt = `Page ${i + 1}: ${p.title}`; im.draggable = false;
+  im.decode().catch(() => {});
+  return im;
+});
+
+function pageEl(n, side){
+  const d = document.createElement('div');
+  d.className = 'page ' + (single ? '' : side) + (n ? '' : ' empty');
+  d.style.width = W + 'px';
+  d.style.left = (side === 'r' && !single ? W : 0) + 'px';
+  if (n) d.appendChild(cache[n - 1]);
+  return d;
+}
+
+function paint(l, r){
+  book.replaceChildren(...(single ? [pageEl(r, 'r')] : [pageEl(l, 'l'), pageEl(r, 'r')]));
+}
+
+function status(i){
+  const s = spreads()[i];
+  $('counter').textContent = (s.length > 1 ? `pages ${s[0]} - ${s[1]}` : `page ${s[0]}`) + ` of ${N}`;
+  $('prev').disabled = $('first').disabled = i === 0;
+  $('next').disabled = $('last').disabled = i === spreads().length - 1;
+  history.replaceState(null, '', '#p=' + s[0]);
+}
+
+function render(){
+  const i = indexOf(page);
+  paint(...slots(i));
+  book.style.transform = `translateX(${shift(i)}px)`;
+  status(i);
+}
+
+/* ---- Page curl ----
+   Canonical space: spine at x = 0, the turning page covers [0, W].
+   C is the corner at rest, P is where that corner is now. The fold line is the
+   bisector of CP: what lies beyond it is lifted and mirrored back over the page.
+   s = -1 mirrors everything for a left-hand page. */
+
+// Sutherland-Hodgman: keep the part of a polygon where f(point) >= 0
+function clipPoly(poly, f){
+  const out = [];
+  poly.forEach((a, i) => {
+    const b = poly[(i + 1) % poly.length], fa = f(a), fb = f(b);
+    if (fa >= 0) out.push(a);
+    if ((fa < 0) !== (fb < 0)){
+      const t = fa / (fa - fb);
+      out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+    }
+  });
+  return out;
+}
+const polyCss = (pts, map) => pts.length < 3 ? 'polygon(0 0,0 0,0 0)'
+  : 'polygon(' + pts.map(p => { const [x, y] = map(p); return `${x.toFixed(2)}px ${y.toFixed(2)}px`; }).join(',') + ')';
+
+// The paper stays attached to the spine
+function constrain(p, cy){
+  let [x, y] = p;
+  const pull = (sy, max) => {
+    const dx = x, dy = y - sy, d = Math.hypot(dx, dy);
+    if (d > max){ x = dx * max / d; y = sy + dy * max / d; }
+  };
+  pull(cy, W);
+  pull(H - cy, Math.hypot(W, H));
+  return [x, y];
+}
+
+// Gradient strip lying along the fold, running into direction (nx, ny)
+function placeShade(el, m, nx, ny, width, alpha){
+  const L = 2 * (W + H), dx = -ny, dy = nx;
+  el.style.width = Math.max(1, width) + 'px';
+  el.style.height = L + 'px';
+  el.style.opacity = alpha;
+  el.style.transform = `matrix(${nx},${ny},${dx},${dy},${m[0] - dx * L / 2},${m[1] - dy * L / 2})`;
+}
+
+let turn = null, queued = null;
+const el = (cls) => { const d = document.createElement('div'); d.className = cls; return d; };
+
+function makeTurn(from, to, top){
+  const fwd = to > from;
+  const [al, ar] = slots(from), [bl, br] = slots(to);
+  let s, front, back, under, rev = false;
+  if (single){
+    // going back is the forward turn of the new page, played in reverse
+    s = 1; rev = !fwd; front = fwd ? ar : br; under = fwd ? br : ar; back = 0;
+    paint(0, under);
+  } else {
+    s = fwd ? 1 : -1;
+    front = fwd ? ar : al; back = fwd ? bl : br; under = fwd ? br : bl;
+    fwd ? paint(al, under) : paint(under, ar);
+  }
+  const spineX = single ? 0 : W;
+  const side = s > 0 ? 'r' : 'l';
+  const underEl = book.children[single ? 0 : (s > 0 ? 1 : 0)];
+
+  const frontEl = pageEl(front, side);
+  frontEl.classList.add('turn');
+
+  const flap = el('flap');
+  flap.style.cssText = `left:${spineX}px;width:${W}px;height:${H}px`;
+  if (back) flap.appendChild(cache[back - 1]);
+  const flapShade = el('shade fold'), underShade = el('shade cast');
+  flap.appendChild(flapShade);
+  underEl.classList.remove('empty');
+  if (!under) underEl.classList.add('ghost');
+  underEl.appendChild(underShade);
+  book.append(frontEl, flap);
+
+  const cy = top ? 0 : H, C = [W, cy], E = [-W, cy];
+  const t = { from, to, rev, s, cy, C, E, rest: rev ? E : C, goal: rev ? C : E, P: null, raf: 0, speed: 1, moveBook: false };
+
+  t.draw = P => {
+    t.P = P;
+    if (t.moveBook){
+      const k = Math.min(1, Math.max(0, (W - P[0]) / (2 * W)));
+      const q = rev ? 1 - k : k;
+      book.style.transform = `translateX(${shift(from) + (shift(to) - shift(from)) * q}px)`;
+    }
+    const dx = W - P[0], dy = cy - P[1], d = Math.hypot(dx, dy);
+    if (d < 1){
+      frontEl.style.clipPath = 'none';
+      flap.style.visibility = 'hidden';
+      underShade.style.opacity = 0;
+      return;
+    }
+    const nx = dx / d, ny = dy / d, m = [(W + P[0]) / 2, (cy + P[1]) / 2];
+    const f = X => (X[0] - m[0]) * nx + (X[1] - m[1]) * ny;
+    const R = X => { const k = 2 * f(X); return [X[0] - k * nx, X[1] - k * ny]; };
+    const rect = [[0, 0], [W, 0], [W, H], [0, H]];
+    const lifted = clipPoly(rect, f), kept = clipPoly(rect, X => -f(X));
+    const frontLocal = X => [s > 0 ? X[0] : W - X[0], X[1]];
+    const backLocal  = X => [s > 0 ? W - X[0] : X[0], X[1]];
+
+    frontEl.style.clipPath = polyCss(kept, frontLocal);
+    flap.style.visibility = 'visible';
+    flap.style.clipPath = polyCss(lifted, backLocal);
+    const o = R([s > 0 ? W : 0, 0]);
+    flap.style.transform = `matrix(${2 * nx * nx - 1},${2 * s * nx * ny},${-2 * s * nx * ny},${1 - 2 * ny * ny},${s * o[0]},${o[1]})`;
+
+    // fade the shading out near both flat positions
+    const alpha = Math.min(1, d / (W * .25), Math.hypot(P[0] - E[0], P[1] - E[1]) / (W * .35));
+    placeShade(flapShade, backLocal(m), -s * nx, ny, Math.min(d * .5, W * .45), alpha);
+    placeShade(underShade, frontLocal(m), s * nx, ny, Math.min(d * .3, W * .22), alpha);
+  };
+  t.draw(t.rest);
+  return t;
+}
+
+const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const easeOut = k => 1 - Math.pow(1 - k, 3);
+
+function animate(t, target, dur, lift, curve, done){
+  const a = t.P.slice(), dir = t.cy ? -1 : 1;
+  let elapsed = 0, last = null;
+  t.moveBook = true;
+  const frame = now => {
+    if (last !== null) elapsed += Math.min(40, now - last) * t.speed;
+    last = now;
+    const k = Math.min(1, elapsed / dur), q = curve(k);
+    t.draw(constrain([a[0] + (target[0] - a[0]) * q,
+                      a[1] + (target[1] - a[1]) * q + dir * lift * Math.sin(Math.PI * q)], t.cy));
+    if (k < 1) t.raf = requestAnimationFrame(frame);
+    else done();
+  };
+  t.raf = requestAnimationFrame(frame);
+}
+
+function finishTurn(t, completed){
+  if (turn !== t) return;
+  turn = null;
+  page = spreads()[completed ? t.to : t.from][0];
+  render();
+  if (queued !== null){
+    const n = queued; queued = null;
+    go(n, true);
+  }
+}
+
+// Jump to the end of whatever is moving
+function settle(){
+  if (!turn) return;
+  const t = turn;
+  cancelAnimationFrame(t.raf);
+  queued = null;
+  finishTurn(t, true);
+}
+
+function go(n, quick){
+  n = Math.min(N, Math.max(1, n));
+  if (turn){ queued = n; turn.speed = 2.6; return; }
+  const from = indexOf(page), to = indexOf(n);
+  if (to === from) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches){ page = spreads()[to][0]; return render(); }
+  const t = turn = makeTurn(from, to, false);
+  status(to);
+  rustle();
+  animate(t, t.goal, quick ? 520 : 850, H * .14, ease, () => finishTurn(t, true));
+}
+
+function step(d){
+  const base = queued !== null ? queued : turn ? spreads()[turn.to][0] : page;
+  const i = indexOf(base) + d;
+  if (i >= 0 && i < spreads().length) go(spreads()[i][0]);
+}
+
+
+// Short filtered noise burst, no audio file needed
+function rustle(){
+  if (!sound) return;
+  try {
+    audio = audio || new AudioContext();
+    const len = Math.floor(audio.sampleRate * .28);
+    const buf = audio.createBuffer(1, len, audio.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(Math.sin(Math.PI * i / len), 2);
+    const s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+    s.buffer = buf; f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = .6; g.gain.value = .18;
+    s.connect(f).connect(g).connect(audio.destination);
+    s.start();
+  } catch (e) {}
+}
+
+/* Panels */
+const panels = ['toc', 'search', 'thumbs'];
+function toggle(id){
+  const open = $(id).hidden;
+  panels.forEach(p => $(p).hidden = true);
+  $(id).hidden = !open;
+  if (open && id === 'search') $('q').focus();
+}
+const closePanels = () => panels.forEach(p => $(p).hidden = true);
+
+function jumpButton(n, cls, html){
+  const b = document.createElement('button');
+  b.className = cls; b.innerHTML = html;
+  b.onclick = () => { closePanels(); go(n); };
+  return b;
+}
+PAGES.forEach((p, i) => {
+  $('tocList').appendChild(jumpButton(i + 1, 'row', `<b>${i+1}</b><span>${p.title}</span>`));
+  $('grid').appendChild(jumpButton(i + 1, '', `<img loading="lazy" src="${src(i+1)}" alt="">${i+1}`));
+});
+
+const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+$('q').oninput = () => {
+  const q = fold($('q').value.trim()), box = $('results');
+  box.replaceChildren();
+  if (q.length < 2) return;
+  PAGES.forEach((p, i) => {
+    const text = (p.title + ' · ' + p.text).normalize('NFC');
+    const hay = fold(text), words = q.split(/\s+/);
+    if (!words.every(w => hay.includes(w))) return;
+    const at = hay.indexOf(words[0]);
+    const snip = text.slice(Math.max(0, at - 30), at + 60);
+    box.appendChild(jumpButton(i + 1, 'row', `<b>${i+1}</b><span>${p.title}<small>…${esc(snip)}…</small></span>`));
+  });
+  if (!box.children.length) box.textContent = 'No results';
+};
+
+/* Zoom */
+let z = 1;
+function sizeZoom(){
+  const imgs = $('zoomInner').querySelectorAll('img');
+  const fit = Math.min((innerWidth - 40) / imgs.length, (innerHeight - 76) * RATIO);
+  imgs.forEach(i => i.style.width = Math.round(fit * z) + 'px');
+}
+function openZoom(){
+  settle();
+  closePanels();
+  $('zoomInner').innerHTML = spreads()[indexOf(page)].map(img).join('');
+  z = 1.5; $('zoom').hidden = false; sizeZoom();
+  $('zClose').focus();
+}
+const closeZoom = () => $('zoom').hidden = true;
+$('zIn').onclick = () => { z = Math.min(4, z * 1.3); sizeZoom(); };
+$('zOut').onclick = () => { z = Math.max(1, z / 1.3); sizeZoom(); };
+$('zClose').onclick = closeZoom;
+let drag = null;
+$('zoom').addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse' || e.target.closest('.zbar')) return;
+  drag = [e.clientX + $('zoom').scrollLeft, e.clientY + $('zoom').scrollTop];
+  e.preventDefault();
+});
+addEventListener('pointermove', e => {
+  if (drag) $('zoom').scrollTo(drag[0] - e.clientX, drag[1] - e.clientY);
+});
+addEventListener('pointerup', () => drag = null);
+
+/* Toolbar */
+let toastTimer;
+function toast(msg){
+  $('toast').textContent = msg; $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').hidden = true, 2600);
+}
+$('btnShare').onclick = () => {
+  const local = location.protocol === 'file:';
+  navigator.clipboard.writeText(location.href)
+    .then(() => toast(local ? 'Link copied. It only opens on this computer until the folder is uploaded.' : 'Link copied'))
+    .catch(() => toast(location.href));
+};
+$('btnPrint').onclick = async () => {
+  const area = $('printArea');
+  if (!area.children.length) area.innerHTML = PAGES.map((_, i) => img(i + 1)).join('');
+  await Promise.all([...area.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
+  print();
+};
+$('btnSound').onclick = e => { sound = !sound; e.currentTarget.setAttribute('aria-pressed', sound); };
+$('btnFull').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+$('btnZoom').onclick = openZoom;
+$('btnToc').onclick = () => toggle('toc');
+$('btnThumbs').onclick = () => toggle('thumbs');
+$('btnSearch').onclick = () => toggle('search');
+$('prev').onclick = () => step(-1);
+$('next').onclick = () => step(1);
+$('first').onclick = () => go(1);
+$('last').onclick = () => go(N);
+
+/* ---- Drag to turn, click the edge to turn, click the middle to zoom ---- */
+const stage = $('stage');
+let down = null;
+
+function hit(e){
+  const r = book.getBoundingClientRect();
+  const x = e.clientX - r.left, y = e.clientY - r.top;
+  if (y < 0 || y > r.height || x < 0 || x > r.width) return null;
+  const [l, rt] = slots(indexOf(page));
+  const onRight = single ? true : x > W;
+  if (!(onRight ? rt : l)) return null;
+  const inPage = single ? x : onRight ? x - W : W - x;     // distance from the spine
+  const dir = single ? (x > W / 2 ? 1 : -1) : (onRight ? 1 : -1);
+  const edge = single ? (x > W * .78 || x < W * .22) : inPage > W * .72;
+  return { x, y, dir, edge, spine: r.left + (single ? 0 : W) };
+}
+
+stage.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  if (panels.some(p => !$(p).hidden)) return closePanels();
+  settle();               // a click during a turn finishes it first, so it is never lost
+  const h = hit(e);
+  if (!h) { down = { x0: e.clientX, y0: e.clientY, h: null }; return; }
+  down = { x0: e.clientX, y0: e.clientY, h, lastX: e.clientX, lastT: e.timeStamp, vx: 0 };
+  stage.setPointerCapture(e.pointerId);
+});
+
+stage.addEventListener('pointermove', e => {
+  if (!down){
+    const h = e.pointerType === 'mouse' && !turn ? hit(e) : null;
+    book.style.cursor = h && h.edge ? 'pointer' : 'zoom-in';
+    return;
+  }
+  if (!down.h) return;
+  const dx = e.clientX - down.x0, dy = e.clientY - down.y0;
+  const dt = e.timeStamp - down.lastT;
+  if (dt > 0) down.vx = (e.clientX - down.lastX) / dt;
+  down.lastX = e.clientX; down.lastT = e.timeStamp;
+
+  if (!down.t){
+    if (Math.abs(dx) < 8 || turn) return;
+    // the swipe direction decides in single view, the grabbed side in double view
+    const d = single ? (dx < 0 ? 1 : -1) : down.h.dir;
+    if ((d > 0) !== (dx < 0)) return;
+    const from = indexOf(page), to = from + d;
+    if (to < 0 || to >= spreads().length) return;
+    down.t = turn = makeTurn(from, to, down.h.y < H / 2);
+    stage.style.cursor = 'grabbing';
+    rustle();
+  }
+  const t = down.t;
+  const px = t.rest[0] + t.s * dx * 1.6;
+  t.draw(constrain([Math.max(-W, Math.min(W, px)), t.cy + dy], t.cy));
+});
+
+function release(e, cancelled){
+  const d = down; down = null;
+  stage.style.cursor = '';
+  if (!d) return;
+  const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
+  if (d.t){
+    const t = d.t;
+    const travelled = (t.P[0] - t.rest[0]) / (t.goal[0] - t.rest[0]);
+    const flick = Math.abs(d.vx) > .4 && Math.sign(d.vx) === Math.sign(dx);
+    const done = !cancelled && (travelled > .3 || flick);
+    const target = done ? t.goal : t.rest;
+    const dur = Math.max(220, 600 * Math.abs(target[0] - t.P[0]) / (2 * W));
+    if (done) status(t.to);
+    animate(t, target, dur, 0, easeOut, () => finishTurn(t, done));
+    return;
+  }
+  if (cancelled || !d.h || Math.hypot(dx, dy) > 8) return;
+  if (d.h.edge) step(d.h.dir);
+  else openZoom();
+}
+stage.addEventListener('pointerup', e => release(e, false));
+stage.addEventListener('pointercancel', e => release(e, true));
+
+addEventListener('keydown', e => {
+  if (e.key === 'Escape'){ closeZoom(); return closePanels(); }
+  if (e.target.tagName === 'INPUT' || !$('zoom').hidden) return;
+  if (e.key === 'ArrowRight') step(1);
+  if (e.key === 'ArrowLeft') step(-1);
+  if (e.key === 'Home') go(1);
+  if (e.key === 'End') go(N);
+});
+addEventListener('hashchange', () => go(parseInt(location.hash.replace('#p=', ''), 10) || 1));
+addEventListener('resize', () => { layout(); if (!$('zoom').hidden) sizeZoom(); });
+layout();
+</script>
+</body>
+</html>
